@@ -92,6 +92,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 :root {
+  color-scheme: dark;
   --sidebar: 248px;
 }
 

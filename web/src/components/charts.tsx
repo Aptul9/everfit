@@ -53,7 +53,7 @@ export function WeightChart({
   const hover = useHover(n, L, ((n - 1) / Math.max(1, n - 1 + extra)) * (W - L - R))
   const trendPts = data.flatMap((d, i) => (d.trend == null ? [] : [{ x: x(i), y: y(d.trend) }]))
   const last = data.length ? data[data.length - 1] : null
-  const lastTrend = [...data].reverse().find((d) => d.trend != null)?.trend
+  const lastTrend = data.findLast((d) => d.trend != null)?.trend
   const ticks = niceTicks(lo, hi)
   const labels = [0, Math.round((n - 1) / 3), Math.round((2 * (n - 1)) / 3), n - 1]
   const h = hover.i != null ? data[hover.i] : null

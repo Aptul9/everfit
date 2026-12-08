@@ -46,7 +46,7 @@ function Weight({ p }: { p: ProgressT }) {
   const nav = useNavigate()
   const first = p.weights.find((w) => w.trend != null)?.trend
   const last = p.trend
-  const lastPoint = [...p.weights].reverse().find((w) => w.weight != null)
+  const lastPoint = p.weights.findLast((w) => w.weight != null)
   const dev = lastPoint && lastPoint.trend != null && lastPoint.weight != null ? lastPoint.weight - lastPoint.trend : null
   const inBand = p.rate && p.band ? p.rate.kg_per_week >= p.band[0] && p.rate.kg_per_week <= p.band[1] : null
   const eta = p.projection?.eta_weeks
