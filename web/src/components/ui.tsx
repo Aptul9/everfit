@@ -1,6 +1,6 @@
 import clsx from "clsx"
 import { Loader2, Minus, Plus, X } from "lucide-react"
-import { type ReactNode, useEffect, useState } from "react"
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 
 export function Card({ className, children, onClick }: { className?: string; children: ReactNode; onClick?: () => void }) {
   return (
@@ -126,21 +126,38 @@ export function Sheet({
   children: ReactNode
   footer?: ReactNode
 }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const closeRef = useRef(onClose)
   useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose()
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [open, onClose])
+    closeRef.current = onClose
+  })
+  // Native modal: the page behind is inert, focus moves in and returns to the opener, Esc and back close it.
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    if (!open || !dialog) return
+    dialog.showModal()
+    // close fires a task later: one queued by an earlier cleanup lands on a dialog that is open again
+    const onNativeClose = () => !dialog.open && closeRef.current()
+    dialog.addEventListener("close", onNativeClose)
+    return () => {
+      dialog.removeEventListener("close", onNativeClose)
+      dialog.close()
+    }
+  }, [open])
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center lg:items-center lg:p-8">
-      <div className="absolute inset-0 animate-fade bg-black/60" onClick={onClose} />
+    <dialog
+      ref={ref}
+      aria-labelledby={title ? titleId : undefined}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className="inset-0 m-0 size-full max-h-none max-w-none items-end justify-center overscroll-contain border-0 bg-transparent p-0 text-inherit backdrop:animate-fade backdrop:bg-black/60 open:flex lg:items-center lg:p-8"
+    >
       <div className="pb-safe relative flex max-h-[88dvh] w-full max-w-md animate-sheet flex-col rounded-t-[26px] border-t border-ln bg-[#14181e] lg:max-w-lg lg:rounded-[26px] lg:border lg:pb-3 lg:shadow-2xl">
         <div className="mx-auto mt-2.5 mb-1 h-1 w-10 rounded-full bg-[#39414c]" />
         {title && (
           <div className="flex items-center justify-between px-4 pt-1 pb-2">
-            <div className="text-[15px] font-bold">{title}</div>
+            <h1 id={titleId} className="text-[15px] font-bold">{title}</h1>
             <button onClick={onClose} className="grid size-8 place-items-center rounded-full text-mu active:bg-s2" aria-label="Chiudi">
               <X className="size-4" />
             </button>
@@ -149,7 +166,7 @@ export function Sheet({
         <div className="overflow-y-auto px-4 pb-3">{children}</div>
         {footer && <div className="border-t border-ln px-4 pt-3">{footer}</div>}
       </div>
-    </div>
+    </dialog>
   )
 }
 
@@ -215,7 +232,7 @@ export function Stepper({
           }}
           onBlur={commit}
           onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur()
+            if (e.key === "Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) e.currentTarget.blur()
           }}
           className={clsx(
             "bg-transparent text-center font-bold outline-none",
